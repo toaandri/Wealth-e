@@ -7,12 +7,13 @@ import { AccountsPage } from "../pages/accounts-page";
 import { AccountDetailsPage } from "../pages/account-details-page";
 import { ComingSoonPage } from "../pages/coming-soon-page";
 import { MorePage } from "../pages/more-page";
+import { SettingsPage } from "../pages/settings-page";
 import { LoginPage } from "../pages/login-page";
 import { RegisterPage } from "../pages/register-page";
 import { WelcomePage } from "../pages/welcome-page";
 
 // Pages déjà développées : elles n'affichent plus « À venir »
-const IMPLEMENTED_ROUTES = ["/dashboard", "/accounts"];
+const IMPLEMENTED_ROUTES = ["/dashboard", "/accounts", "/settings"];
 
 // Les autres pages du menu affichent « À venir »
 const placeholderRoutes = NAV_ITEMS
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: "dashboard", element: <OverviewPage /> },
       { path: "accounts", element: <AccountsPage /> },
       { path: "accounts/:id", element: <AccountDetailsPage /> },
+      { path: "settings", element: <SettingsPage /> },
       ...placeholderRoutes,
       { path: "more", element: <MorePage /> },
       { path: "*", element: <ComingSoonPage title="Page introuvable (404)" /> },

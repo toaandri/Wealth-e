@@ -1,1 +1,10 @@
-/* Wealth-e web theme tokens placeholder. */
+:root[data-theme="dark"] {
+  --color-bg: #0F172A;
+  --color-surface: #172033;
+  --color-text: #F8FAFC;
+  --color-text-muted: #BAC4D6;
+  --color-border: #334155;
+  --color-primary-soft: #183E3B;
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 22%);
+  color-scheme: dark;
+}

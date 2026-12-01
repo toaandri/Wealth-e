@@ -1,3 +1,20 @@
-// Page web budget.
+import { useEffect, useState, type FormEvent } from "react";
+import { MoneyValue } from "../components/money-value";
+import { LoadingSkeleton } from "../components/loading-skeleton";
+import { EmptyState } from "../components/empty-state";
+import { ErrorState } from "../components/error-state";
+import { createBudget, deleteBudget, getBudgets, type BudgetPeriod } from "../features/budget/budget.api";
+import { getAuthSession } from "../lib/auth-session";
 
-export {};
+export function BudgetPage() {
+  const session = getAuthSession(); const userId = session?.user.id; const currency = session?.user.currency ?? "MGA";
+  const [items,setItems]=useState<Awaited<ReturnType<typeof getBudgets>>>([]);
+  const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [refresh,setRefresh]=useState(0);
+  const [open,setOpen]=useState(false); const [name,setName]=useState(""); const [amount,setAmount]=useState(""); const [period,setPeriod]=useState<BudgetPeriod>("MONTHLY");
+  const today=new Date().toISOString().slice(0,10); const [start,setStart]=useState(today); const [end,setEnd]=useState(today);
+  useEffect(()=>{if(!userId)return;let active=true;setLoading(true);getBudgets(userId).then(d=>{if(active)setItems(d)}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Chargement impossible.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[userId,refresh]);
+  async function submit(e:FormEvent){e.preventDefault();if(!userId)return;try{await createBudget({userId,name:name.trim(),amount:Number(amount),period,startDate:start,endDate:end});setOpen(false);setName("");setAmount("");setRefresh(v=>v+1)}catch(e){setError(e instanceof Error?e.message:"Création impossible.")}}
+  return <div className="page"><header className="page-header"><div><p className="page-breadcrumb">Planning / Budget</p><h1>Budgets</h1><p className="page-subtitle">Fixez des limites et suivez vos dépenses.</p></div><button className="button" type="button" onClick={()=>setOpen(v=>!v)}>{open?"Annuler":"Créer un budget"}</button></header>
+  {open?<form className="card form-grid" onSubmit={submit}><label className="auth-field">Nom du budget<input required value={name} onChange={e=>setName(e.target.value)} /></label><label className="auth-field">Montant limite<input required type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} /></label><label className="auth-field">Période<select value={period} onChange={e=>setPeriod(e.target.value as BudgetPeriod)}><option value="MONTHLY">Mensuel</option><option value="YEARLY">Annuel</option></select></label><label className="auth-field">Début<input required type="date" value={start} onChange={e=>setStart(e.target.value)} /></label><label className="auth-field">Fin<input required type="date" value={end} onChange={e=>setEnd(e.target.value)} /></label><button className="button" type="submit">Enregistrer</button></form>:null}
+  {loading?<LoadingSkeleton lines={5}/>:error?<ErrorState title="Impossible de charger les budgets" message={error} onRetry={()=>setRefresh(v=>v+1)} />:items.length?<ul className="item-list">{items.map(item=>{const ratio=item.amount?Math.min(100,Math.max(0,item.spent/item.amount*100)):0;return <li className="card item-card" key={item.id}><div><p className="item-card__title">{item.name} · {item.period==="MONTHLY"?"Mensuel":"Annuel"}</p><p className="item-card__meta">{item.startDate} → {item.endDate}</p><div className="progress-track" aria-label={`${ratio.toFixed(0)} pour cent consommé`}><span style={{width:`${ratio}%`}} /></div><p className="item-card__meta"><MoneyValue amount={item.spent} currency={currency}/> dépensés · <MoneyValue amount={item.remaining} currency={currency}/> restants</p></div><div className="item-card__side"><MoneyValue amount={item.amount} currency={currency} className="item-card__amount"/><button className="text-button" type="button" onClick={()=>{void deleteBudget(item.id).then(()=>setRefresh(v=>v+1))}}>Supprimer</button></div></li>})}</ul>:<EmptyState title="Aucun budget" message="Créez une enveloppe pour mieux contrôler vos dépenses."/>}</div>;
+}

@@ -1,3 +1,22 @@
-// Page web liabilities.
+import { useEffect, useState, type FormEvent } from "react";
+import { MoneyValue } from "../components/money-value";
+import { LoadingSkeleton } from "../components/loading-skeleton";
+import { EmptyState } from "../components/empty-state";
+import { ErrorState } from "../components/error-state";
+import { createLiability, deleteLiability, getLiabilities, type LiabilityType } from "../features/liabilities/liabilities.api";
+import { getAuthSession } from "../lib/auth-session";
 
-export {};
+const LABELS: Record<LiabilityType, string> = { LOAN: "Prêt personnel", MORTGAGE: "Crédit immobilier", CREDIT_CARD: "Carte de crédit", OTHER: "Autre" };
+
+export function LiabilitiesPage() {
+  const session = getAuthSession(); const userId = session?.user.id; const currency = session?.user.currency ?? "MGA";
+  const [items, setItems] = useState<Awaited<ReturnType<typeof getLiabilities>>>([]);
+  const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [refresh, setRefresh] = useState(0);
+  const [open, setOpen] = useState(false); const [name, setName] = useState(""); const [type, setType] = useState<LiabilityType>("LOAN"); const [principal, setPrincipal] = useState(""); const [remaining, setRemaining] = useState(""); const [rate, setRate] = useState("0"); const [dueDate, setDueDate] = useState("");
+  useEffect(() => { if (!userId) return; let active=true; setLoading(true); getLiabilities(userId).then((data)=>{if(active)setItems(data);}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Chargement impossible.");}).finally(()=>{if(active)setLoading(false);}); return()=>{active=false}; }, [userId,refresh]);
+  async function submit(e:FormEvent){e.preventDefault();if(!userId)return;try{await createLiability({userId,name:name.trim(),type,principalAmount:Number(principal),remainingBalance:Number(remaining),interestRate:Number(rate),dueDate:dueDate||null});setOpen(false);setName("");setPrincipal("");setRemaining("");setRate("0");setDueDate("");setRefresh(v=>v+1);}catch(e){setError(e instanceof Error?e.message:"Création impossible.");}}
+  const total=items.reduce((sum,item)=>sum+item.remainingBalance,0);
+  return <div className="page"><header className="page-header"><div><p className="page-breadcrumb">Patrimoine / Dettes</p><h1>Dettes</h1><p className="page-subtitle">Visualisez vos engagements financiers.</p></div><button className="button" type="button" onClick={()=>setOpen(v=>!v)}>{open?"Annuler":"Ajouter une dette"}</button></header>
+  {open?<form className="card form-grid" onSubmit={submit}><label className="auth-field">Nom<input required value={name} onChange={e=>setName(e.target.value)} /></label><label className="auth-field">Type<select value={type} onChange={e=>setType(e.target.value as LiabilityType)}>{Object.entries(LABELS).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label className="auth-field">Montant initial<input required type="number" min="0" step="0.01" value={principal} onChange={e=>setPrincipal(e.target.value)} /></label><label className="auth-field">Solde restant<input required type="number" min="0" step="0.01" value={remaining} onChange={e=>setRemaining(e.target.value)} /></label><label className="auth-field">Taux annuel (%)<input type="number" min="0" step="0.01" value={rate} onChange={e=>setRate(e.target.value)} /></label><label className="auth-field">Échéance<input type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)} /></label><button className="button" type="submit">Enregistrer</button></form>:null}
+  {loading?<LoadingSkeleton lines={5}/>:error?<ErrorState title="Impossible de charger vos dettes" message={error} onRetry={()=>setRefresh(v=>v+1)} />:<>{items.length?<><section className="card summary-card"><p className="summary-card__label">Dette totale restante</p><MoneyValue amount={total} currency={currency} className="summary-card__value" /></section><ul className="item-list">{items.map(item=><li className="card item-card" key={item.id}><div><p className="item-card__title">{item.name}</p><p className="item-card__meta">{LABELS[item.type]} · {item.interestRate}% · {item.dueDate?`Échéance ${item.dueDate}`:"Sans échéance"}</p></div><div className="item-card__side"><MoneyValue amount={item.remainingBalance} currency={currency} className="item-card__amount" /><button className="text-button" type="button" onClick={()=>{void deleteLiability(item.id).then(()=>setRefresh(v=>v+1));}}>Supprimer</button></div></li>)}</ul></>:<EmptyState title="Aucune dette" message="Ajoutez un prêt, une carte ou un autre engagement." />}</>}</div>;
+}

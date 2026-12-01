@@ -1,4 +1,5 @@
 @import "./tokens.css"; /* doit rester la toute première ligne */
+@import "./theme.css";
 
 *, *::before, *::after { box-sizing: border-box; }
 

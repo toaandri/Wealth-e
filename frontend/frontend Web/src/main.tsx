@@ -8,7 +8,8 @@ import "./styles/components.css";
 import "./styles/pages.css";
 import "./styles/auth.css";
 
-
+document.documentElement.dataset.theme =
+  localStorage.getItem("wealth-e-theme") === "dark" ? "dark" : "light";
 
 const rootElement = document.getElementById("root");
 

@@ -1,3 +1,12 @@
-// Page web scenarios.
+import { useState, type FormEvent } from "react";
+import { MoneyValue } from "../components/money-value";
+import { getAuthSession } from "../lib/auth-session";
 
-export {};
+export function ScenariosPage() {
+  const currency=getAuthSession()?.user.currency??"MGA";
+  const [initial,setInitial]=useState("1000000"); const [monthly,setMonthly]=useState("100000"); const [years,setYears]=useState("10"); const [rate,setRate]=useState("5");
+  const [result,setResult]=useState<number|null>(null);
+  function submit(e:FormEvent){e.preventDefault();const p=Math.max(0,Number(initial));const m=Math.max(0,Number(monthly));const n=Math.max(0,Number(years));const r=Number(rate)/100;let future=p*Math.pow(1+r,n);if(r===0){future=p+m*12*n}else{const monthlyRate=r/12;const months=n*12;future=p*Math.pow(1+monthlyRate,months)+m*((Math.pow(1+monthlyRate,months)-1)/monthlyRate)}setResult(future)}
+  const summary=result;
+  return <div className="page"><header className="page-header"><div><p className="page-breadcrumb">Planification / Scénarios</p><h1>Scénarios</h1><p className="page-subtitle">Estimez une trajectoire d’épargne illustrative.</p></div></header><section className="dashboard-content-grid"><form className="card form-grid" onSubmit={submit}><label className="auth-field">Capital initial<input required type="number" min="0" step="0.01" value={initial} onChange={e=>setInitial(e.target.value)} /></label><label className="auth-field">Épargne mensuelle<input required type="number" min="0" step="0.01" value={monthly} onChange={e=>setMonthly(e.target.value)} /></label><label className="auth-field">Durée (années)<input required type="number" min="0" max="100" step="1" value={years} onChange={e=>setYears(e.target.value)} /></label><label className="auth-field">Taux annuel (%)<input required type="number" min="-100" max="100" step="0.1" value={rate} onChange={e=>setRate(e.target.value)} /></label><button className="button" type="submit">Calculer</button></form><article className="card summary-card"><p className="summary-card__label">Valeur estimée</p>{summary!==null?<><MoneyValue amount={summary} currency={currency} className="summary-card__value"/><p className="summary-card__meta">Projection déterministe, sans frais ni fiscalité. Elle ne constitue pas une garantie de rendement.</p></>:<p className="summary-card__meta">Configurez les paramètres puis lancez le calcul.</p>}</article></section></div>;
+}

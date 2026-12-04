@@ -33,6 +33,36 @@ type BackendTransaction = {
 	transactionDate: string;
 };
 
+type BackendInvestment = {
+	id: number;
+	name: string;
+	type: "STOCK" | "BOND" | "CRYPTO" | "FUND" | "REAL_ESTATE" | "OTHER";
+	investedAmount: number;
+	currentValue: number;
+	gainLossPercent: number;
+};
+
+type BackendAsset = {
+	id: number;
+	name: string;
+	type: "REAL_ESTATE" | "VEHICLE" | "PRECIOUS_METAL" | "BUSINESS" | "OTHER";
+	value: number;
+};
+
+type BackendLiability = {
+	id: number;
+	name: string;
+	type: "LOAN" | "MORTGAGE" | "CREDIT_CARD" | "OTHER";
+	remainingBalance: number;
+	dueDate: string | null;
+};
+
+type BackendBudget = {
+	id: number;
+	name: string;
+	amount: number;
+};
+
 type ApiErrorPayload = { message?: string; detail?: string };
 
 async function apiRequest<T>(path: string, token?: string, init: RequestInit = {}): Promise<T> {
@@ -87,11 +117,22 @@ const ACCOUNT_KIND: Record<BackendAccount["type"], string> = {
 	OTHER: "Autre",
 };
 
-export async function getCoreData(userId: number, token: string): Promise<{ accounts: Account[]; transactions: Transaction[] }> {
+export async function getCoreData(userId: number, token: string): Promise<{
+	accounts: Account[];
+	transactions: Transaction[];
+	positions: { id: string; name: string; value: number; performance: number }[];
+	properties: { id: string; name: string; value: number }[];
+	loans: { id: string; name: string; balance: number; year: number }[];
+	budgets: { id: string; name: string; limit: number }[];
+}> {
 	const query = `userId=${encodeURIComponent(userId)}`;
-	const [accounts, transactions] = await Promise.all([
+	const [accounts, transactions, positions, properties, loans, budgets] = await Promise.all([
 		apiRequest<BackendAccount[]>(`/api/accounts?${query}`, token),
 		apiRequest<BackendTransaction[]>(`/api/transactions?${query}`, token),
+		apiRequest<BackendInvestment[]>(`/api/investments?${query}`, token),
+		apiRequest<BackendAsset[]>(`/api/assets?${query}`, token),
+		apiRequest<BackendLiability[]>(`/api/liabilities?${query}`, token),
+		apiRequest<BackendBudget[]>(`/api/budgets?${query}`, token),
 	]);
 
 	return {
@@ -108,6 +149,28 @@ export async function getCoreData(userId: number, token: string): Promise<{ acco
 			category: transaction.category,
 			date: transaction.transactionDate,
 			account: String(transaction.accountId),
+		})),
+		positions: positions.map((position) => ({
+			id: String(position.id),
+			name: position.name,
+			value: Number(position.currentValue),
+			performance: Number(position.gainLossPercent),
+		})),
+		properties: properties.map((asset) => ({
+			id: String(asset.id),
+			name: asset.name,
+			value: Number(asset.value),
+		})),
+		loans: loans.map((liability) => ({
+			id: String(liability.id),
+			name: liability.name,
+			balance: Number(liability.remainingBalance),
+			year: liability.dueDate ? Number(liability.dueDate.slice(0, 4)) : new Date().getFullYear(),
+		})),
+		budgets: budgets.map((budget) => ({
+			id: String(budget.id),
+			name: budget.name,
+			limit: Number(budget.amount),
 		})),
 	};
 }
@@ -154,5 +217,69 @@ export function createRemoteTransaction(input: {
 	return apiRequest<BackendTransaction>("/api/transactions", token, {
 		method: "POST",
 		body: JSON.stringify(body),
+	});
+}
+
+export function createRemoteBudget(input: {
+	userId: number;
+	token: string;
+	name: string;
+	amount: number;
+	startDate: string;
+	endDate: string;
+}): Promise<BackendBudget> {
+	const { token, ...body } = input;
+	return apiRequest<BackendBudget>("/api/budgets", token, {
+		method: "POST",
+		body: JSON.stringify({ ...body, period: "MONTHLY" }),
+	});
+}
+
+export function createRemoteInvestment(input: {
+	userId: number;
+	token: string;
+	name: string;
+	amount: number;
+	type: BackendInvestment["type"];
+}): Promise<BackendInvestment> {
+	const { token, amount, ...body } = input;
+	return apiRequest<BackendInvestment>("/api/investments", token, {
+		method: "POST",
+		body: JSON.stringify({ ...body, investedAmount: amount, currentValue: amount }),
+	});
+}
+
+export function createRemoteAsset(input: {
+	userId: number;
+	token: string;
+	name: string;
+	value: number;
+	type: BackendAsset["type"];
+}): Promise<BackendAsset> {
+	const { token, ...body } = input;
+	return apiRequest<BackendAsset>("/api/assets", token, {
+		method: "POST",
+		body: JSON.stringify(body),
+	});
+}
+
+export function createRemoteLiability(input: {
+	userId: number;
+	token: string;
+	name: string;
+	amount: number;
+	type: BackendLiability["type"];
+	year?: number;
+}): Promise<BackendLiability> {
+	const { token, amount, year, ...body } = input;
+	return apiRequest<BackendLiability>("/api/liabilities", token, {
+		method: "POST",
+		body: JSON.stringify({
+			...body,
+			principalAmount: amount,
+			remainingBalance: amount,
+			interestRate: 0,
+			dueDate: year ? `${year}-12-31` : null,
+		}),
 	});
 }

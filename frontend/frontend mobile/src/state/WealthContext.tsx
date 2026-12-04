@@ -7,23 +7,21 @@ import { C, styles } from '../theme/styles';
 import { screens } from '../navigation/routes';
 import { initialStore, Store, totals, Transaction, project } from '../model';
 import { money, id, today } from '../utils/format';
-import { AuthSession, createRemoteAccount, createRemoteTransaction, getCoreData, loginUser, registerUser } from '../api/client';
+import { AuthSession, createRemoteAccount, createRemoteAsset, createRemoteBudget, createRemoteInvestment, createRemoteLiability, createRemoteTransaction, getCoreData, loginUser, registerUser } from '../api/client';
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
 const KEY = 'wealth-e-mobile-v1';
 const AUTH_KEY = 'wealth-e-mobile-session-v1';
 
 function connectedStore(store: Store, session: AuthSession, data: Awaited<ReturnType<typeof getCoreData>>): Store {
- const sameUser = store.remoteUserId === session.user.id;
  return {
   ...store,
   profile: { name: session.user.fullName, email: session.user.email, currency: session.user.currency },
   accounts: data.accounts,
   transactions: data.transactions,
-  positions: sameUser ? store.positions : [],
-  properties: sameUser ? store.properties : [],
-  loans: sameUser ? store.loans : [],
-  budgets: sameUser ? store.budgets : [],
-  alerts: sameUser ? store.alerts : [],
+  positions: data.positions,
+  properties: data.properties,
+  loans: data.loans,
+  budgets: data.budgets,
   remoteUserId: session.user.id,
   updatedAt: new Date().toISOString(),
  };
@@ -111,10 +109,23 @@ export function useWealthController() {
  const activateSession = async (session: AuthSession) => {
   await AsyncStorage.setItem(AUTH_KEY, JSON.stringify(session));
   setAuthSession(session);
-  setStore(current => connectedStore(current, session, { accounts: [], transactions: [] }));
+  setStore(current => connectedStore(current, session, {
+   accounts: [], transactions: [], positions: [], properties: [], loans: [], budgets: [],
+  }));
   await synchronizeSession(session);
  };
  const retrySync = () => authSession ? synchronizeSession(authSession) : Promise.resolve();
+ const logout = async () => {
+  await Promise.all([AsyncStorage.removeItem(AUTH_KEY), AsyncStorage.removeItem(KEY)]);
+  setAuthSession(null);
+  setSyncError('');
+  setStore(initialStore);
+  setHistory([]);
+  setPage(0);
+  setSelected('');
+  resetPageState();
+  notify('Vous êtes déconnecté de votre compte Wealth-e.');
+ };
  const change = (key: string) => (value: string) => { setError(''); setResult(''); setDraft(d => ({ ...d, [key]: value, ...(key === 'type' ? { category: value === 'Revenu' ? 'Revenu' : 'Alimentation' } : {}) })); };
  const amount = (key: string, zero = false) => { const raw = draft[key]?.replace(/\s/g, '').replace(',', '.'); const n = Number(raw); if (!raw || !Number.isFinite(n) || (zero ? n < 0 : n <= 0)) throw new Error('Saisissez un montant valide ' + (zero ? 'positif ou nul.' : 'supérieur à zéro.')); return n; };
  const run = (fn: () => void) => { try { setError(''); fn(); } catch (e) { setError(e instanceof Error ? e.message : 'Une erreur est survenue.'); } };
@@ -127,11 +138,11 @@ export function useWealthController() {
  const addTransactions = (rows: Transaction[]) => update(s => ({ ...s, transactions: [...rows, ...s.transactions], accounts: s.accounts.map(a => ({ ...a, balance: a.balance + rows.filter(r => r.account === a.id).reduce((sum, r) => sum + r.amount, 0) })) }));
  const exportRows = async (title: string, rows: string[][]) => { try { const content = ['Élément;Valeur;État', ...rows.map(row => row.map(v => `"${v.replace(/"/g, '""')}"`).join(';'))].join('\n'); if (Platform.OS === 'web') { const url = URL.createObjectURL(new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = `wealth-e-${page + 1}.csv`; a.click(); URL.revokeObjectURL(url); } else { await Share.share({ title, message: title + '\n' + content }); } } catch { notify('Le partage n’a pas pu aboutir.'); } };
  const link = (label: string, next: number, icon: Icon = 'chevron-forward') => <Pressable accessibilityRole="button" key={label} onPress={() => go(next)} style={styles.link}><Text style={styles.linkText}>{label}</Text><Ionicons name={icon} size={17} color={C.teal} /></Pressable>;
- const info = <Card title="Informations"><Text style={styles.body}>{authSession ? 'Comptes et transactions synchronisés avec le backend Wealth-e.' : 'Données de démonstration sauvegardées sur cet appareil.'}</Text><View style={styles.notice}><Text style={styles.noticeText}>Les connexions bancaires restent simulées.</Text></View></Card>;
+ const info = <Card title="Informations"><Text style={styles.body}>{authSession ? 'Comptes, transactions, budgets, investissements, actifs et dettes synchronisés avec le backend Wealth-e.' : 'Données de démonstration sauvegardées sur cet appareil.'}</Text><View style={styles.notice}><Text style={styles.noticeText}>Les connexions bancaires restent simulées.</Text></View></Card>;
  const actions = (submit: () => void | Promise<void>, title = 'Valider') => <><View style={styles.wrap}><Button title={isSubmitting ? 'Patientez…' : title} disabled={isSubmitting} onPress={() => { if (isSubmitting) return; setError(''); setIsSubmitting(true); void Promise.resolve().then(submit).catch(requestError => setError(requestError instanceof Error ? requestError.message : 'Une erreur est survenue.')).finally(() => setIsSubmitting(false)); }} /><Button title="Annuler" secondary disabled={isSubmitting} onPress={() => { setDraft({}); setError(''); setEditor(false); if (!editor) back(); }} /></View>{!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}{!!result && <View style={styles.notice}><Text style={styles.noticeText}>{result}</Text></View>}</>;
 
  async function submitForm() {
-  if ([1, 2, 14].includes(page)) {
+  if ([1, 2].includes(page)) {
    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email || '')) throw new Error('Saisissez une adresse e-mail valide.');
    if ((draft.password || '').length < 8) throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
    if (page === 1 && draft.password !== draft.confirm) throw new Error('Les mots de passe ne correspondent pas.');
@@ -149,6 +160,12 @@ export function useWealthController() {
     go(4);
     notify('Connexion au compte Wealth-e réussie.');
    }
+   return;
+  }
+  if (page === 14) {
+   update(s => ({ ...s, connected: true }));
+   setDraft({});
+   setResult('Connecteur démo activé. Aucun accès bancaire réel.');
    return;
   }
   if (page === 3) { update(s => ({ ...s, profile: { ...s.profile, name: draft.name || s.profile.name, currency: draft.currency || 'Ar' } })); go(4); return; }
@@ -210,7 +227,10 @@ export function useWealthController() {
 
  function addEntry() {
   if ([9, 8, 23].includes(page)) return go(10);
-  if ([15, 16].includes(page)) return go(17);
+  if ([15, 16].includes(page)) {
+   if (authSession) { setEditor(true); setDraft({}); setError(''); return; }
+   return go(17);
+  }
   if (page === 25) return void exportRows('Rapport patrimonial', [['Patrimoine net', fmt(t.net), 'Démo'], ['Actifs', fmt(t.assets), 'Démo'], ['Dettes', fmt(t.debt), 'Démo'], ...store.transactions.map(v => [v.name, fmt(v.amount), v.category])]);
   setEditor(true); setDraft({}); setError('');
  }
@@ -221,6 +241,49 @@ export function useWealthController() {
    await synchronizeSession(authSession);
    setEditor(false); setDraft({}); notify('Compte créé et synchronisé.'); return;
   }
+  if (authSession && page === 12) {
+   const now = new Date();
+   const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+   const endDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`;
+   await createRemoteBudget({ userId: authSession.user.id, token: authSession.token, name, amount: n, startDate, endDate });
+   await synchronizeSession(authSession);
+   setEditor(false); setDraft({}); notify('Budget créé et synchronisé.'); return;
+  }
+  if (authSession && [15, 16].includes(page)) {
+   const investmentTypes: Record<string, 'STOCK' | 'BOND' | 'CRYPTO' | 'FUND' | 'REAL_ESTATE' | 'OTHER'> = {
+    'Actions': 'STOCK', 'Obligations': 'BOND', 'Crypto-actifs': 'CRYPTO', 'Fonds': 'FUND', 'Immobilier coté': 'REAL_ESTATE', 'Autre': 'OTHER',
+   };
+   await createRemoteInvestment({
+    userId: authSession.user.id, token: authSession.token, name, amount: n,
+    type: investmentTypes[draft.investmentType] || 'OTHER',
+   });
+   await synchronizeSession(authSession);
+   setEditor(false); setDraft({}); notify('Investissement créé et synchronisé.'); return;
+  }
+  if (authSession && [18, 19].includes(page)) {
+   const assetTypes: Record<string, 'REAL_ESTATE' | 'VEHICLE' | 'PRECIOUS_METAL' | 'BUSINESS' | 'OTHER'> = {
+    'Immobilier': 'REAL_ESTATE', 'Véhicule': 'VEHICLE', 'Métaux précieux': 'PRECIOUS_METAL', 'Entreprise': 'BUSINESS', 'Autre': 'OTHER',
+   };
+   await createRemoteAsset({
+    userId: authSession.user.id, token: authSession.token, name, value: n,
+    type: assetTypes[draft.assetType] || 'REAL_ESTATE',
+   });
+   await synchronizeSession(authSession);
+   setEditor(false); setDraft({}); notify('Actif créé et synchronisé.'); return;
+  }
+  if (authSession && [20, 21].includes(page)) {
+   const year = Number(draft.year);
+   if (!Number.isInteger(year) || year < new Date().getFullYear() || year > 2100) throw new Error('Saisissez une année d’échéance valide.');
+   const liabilityTypes: Record<string, 'LOAN' | 'MORTGAGE' | 'CREDIT_CARD' | 'OTHER'> = {
+    'Prêt': 'LOAN', 'Crédit immobilier': 'MORTGAGE', 'Carte de crédit': 'CREDIT_CARD', 'Autre': 'OTHER',
+   };
+   await createRemoteLiability({
+    userId: authSession.user.id, token: authSession.token, name, amount: n, year,
+    type: liabilityTypes[draft.liabilityType] || 'LOAN',
+   });
+   await synchronizeSession(authSession);
+   setEditor(false); setDraft({}); notify('Dette créée et synchronisée.'); return;
+  }
   if ([18, 19].includes(page)) update(s => ({ ...s, properties: [...s.properties, { id: id(), name, value: n }] }));
   else if ([20, 21].includes(page)) { const year = Number(draft.year); if (!Number.isInteger(year) || year < new Date().getFullYear() || year > 2100) throw new Error('Saisissez une année d’échéance valide.'); update(s => ({ ...s, loans: [...s.loans, { id: id(), name, balance: n, year }] })); }
   else if (page === 12) { if (store.budgets.some(b => b.name === name)) throw new Error('Cette catégorie possède déjà un budget.'); update(s => ({ ...s, budgets: [...s.budgets, { id: id(), name, limit: n }] })); }
@@ -229,7 +292,7 @@ export function useWealthController() {
   setEditor(false); setDraft({}); notify('Élément ajouté et sauvegardé.');
  }
 
- return { store, ready, storageError, syncError, retrySync, authSession, page, history, menu, setMenu, query, setQuery, filter, setFilter, showFilter, setShowFilter, selected, setSelected, toast, setToast, editor, setEditor, draft, setDraft, error, setError, result, setResult, csv, setCsv, preview, setPreview, question, setQuestion, messages, setMessages, natural, setNatural, scroll, t, fmt, notify, go, back, update, change, amount, run, field, pick, accountPicker, chosenAccount, requiredName, validDate, addTransactions, exportRows, link, info, actions, submitForm, getRows, addEntry, saveEntry };
+ return { store, ready, storageError, syncError, retrySync, authSession, logout, page, history, menu, setMenu, query, setQuery, filter, setFilter, showFilter, setShowFilter, selected, setSelected, toast, setToast, editor, setEditor, draft, setDraft, error, setError, result, setResult, csv, setCsv, preview, setPreview, question, setQuestion, messages, setMessages, natural, setNatural, scroll, t, fmt, notify, go, back, update, change, amount, run, field, pick, accountPicker, chosenAccount, requiredName, validDate, addTransactions, exportRows, link, info, actions, submitForm, getRows, addEntry, saveEntry };
 }
 export type WealthController = ReturnType<typeof useWealthController>;
 export const WealthContext = createContext<WealthController | null>(null);

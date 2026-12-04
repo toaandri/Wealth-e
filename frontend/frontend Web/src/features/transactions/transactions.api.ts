@@ -74,3 +74,19 @@ export async function getTransactions(userId: number, currency: string): Promise
 		isDemo: false,
 	};
 }
+
+export type CreateTransactionInput = {
+	accountId: number;
+	amount: number;
+	type: "INCOME" | "EXPENSE";
+	category: string;
+	description: string;
+	transactionDate: string;
+};
+
+export function createTransaction(input: CreateTransactionInput): Promise<BackendTransaction> {
+	return apiRequest<BackendTransaction>("/api/transactions", {
+		method: "POST",
+		body: JSON.stringify(input),
+	});
+}

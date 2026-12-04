@@ -39,7 +39,7 @@ Les dépendances, caches Expo, builds, journaux, captures générées et fichier
 - `src/screens/` : 34 fichiers d’écran, un pour chaque page du PDF.
 - `src/navigation/` : ordre des pages, groupes et routeur des 34 composants.
 - `src/components/` : cartes, boutons, champs, graphiques et vues réutilisées par les écrans de même famille.
-- `src/state/WealthContext.tsx` : état partagé, sauvegarde locale et synchronisation des comptes / transactions.
+- `src/state/WealthContext.tsx` : état partagé, sauvegarde locale et synchronisation des données serveur.
 - `src/api/client.ts` : authentification et appels REST vers le backend.
 - `src/theme/` : palette et styles communs.
 - `src/model.ts` : données, calculs, recommandations et lecture CSV.
@@ -48,9 +48,9 @@ Les dépendances, caches Expo, builds, journaux, captures générées et fichier
 ## Fonctionnalités
 
 - Synthèse recalculée des actifs, dettes et patrimoine net.
-- Inscription et connexion au backend REST ; session et cache local conservés avec AsyncStorage.
-- Comptes et transactions synchronisés avec le backend après connexion ; création de comptes, revenus et dépenses persistés côté serveur.
-- Biens, prêts, budgets et alertes locaux en mode démonstration.
+- Inscription, connexion et déconnexion du backend REST ; session et cache local conservés avec AsyncStorage.
+- Comptes, transactions, budgets, investissements, actifs et dettes chargés depuis le backend après connexion.
+- Création côté serveur des comptes, transactions, budgets, investissements, actifs et dettes. Le profil, les alertes et les outils d’analyse restent locaux.
 - Transferts entre comptes et achats / ventes simulés en mode déconnecté ; ces opérations sont signalées comme non prises en charge lorsque le compte serveur est actif.
 - Recherche et filtres, détails sélectionnés, suivi des budgets du mois courant.
 - Import CSV par collage avec validation et prévisualisation avant confirmation. Colonnes : `date;libelle;montant;categorie`. Format simple sans champs contenant le séparateur.
@@ -64,7 +64,7 @@ Les dépendances, caches Expo, builds, journaux, captures générées et fichier
 
 ## Limites explicites
 
-Seuls l’inscription, la connexion, les comptes et les transactions sont actuellement reliés au backend ; les autres modules restent locaux ou illustratifs. Le backend émet actuellement un jeton de démonstration et ne protège pas encore les routes financières par utilisateur. Le connecteur bancaire et les plans sont fictifs. L’assistant utilise des règles locales, sans modèle d’IA ni moteur RAG distant. Les graphiques historiques et le +4,2 % sont illustratifs. La devise change uniquement le libellé, sans conversion. Les alertes s’affichent dans l’application, sans notification système. Les rendements et recommandations ne sont pas des conseils financiers.
+Les ressources exposées par le backend sont authentifiées et rattachées à l’utilisateur connecté. Les mises à jour et suppressions des ressources ne sont pas encore proposées dans l’interface mobile. Le connecteur bancaire et les plans sont fictifs. L’assistant utilise des règles locales, sans modèle d’IA ni moteur RAG distant. Les graphiques historiques et le +4,2 % sont illustratifs. La devise vient du profil backend pour un compte connecté ; aucun montant n’est converti. Les alertes s’affichent dans l’application, sans notification système. Les rendements et recommandations ne sont pas des conseils financiers.
 
 ## Vérifications
 

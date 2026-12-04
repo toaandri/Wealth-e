@@ -11,6 +11,7 @@ export type AuthSession = {
 };
 
 const SESSION_KEY = "wealth-e-auth-session";
+export const AUTH_SESSION_EXPIRED_EVENT = "wealth-e:session-expired";
 
 export function getAuthSession(): AuthSession | null {
   const serializedSession = sessionStorage.getItem(SESSION_KEY);

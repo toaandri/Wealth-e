@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MoneyValue } from "../components/money-value";
 import { LoadingSkeleton } from "../components/loading-skeleton";
 import { EmptyState } from "../components/empty-state";
 import { ErrorState } from "../components/error-state";
-import { getTransactions } from "../features/transactions/transactions.api";
+import { createTransaction, getTransactions } from "../features/transactions/transactions.api";
 import type { Transaction, TransactionKind } from "../features/transactions/transactions.types";
 import { getAuthSession } from "../lib/auth-session";
 
@@ -32,6 +32,15 @@ export function TransactionsPage() {
   const [data, setData] = useState<Awaited<ReturnType<typeof getTransactions>> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [accountId, setAccountId] = useState("");
+  const [kind, setKind] = useState<"INCOME" | "EXPENSE">("EXPENSE");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
+  const [amount, setAmount] = useState("");
+  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [createError, setCreateError] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
   const session = getAuthSession();
   const userId = session?.user.id;
   const currency = session?.user.currency ?? "MGA";
@@ -56,6 +65,36 @@ export function TransactionsPage() {
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [userId, currency, refreshKey]);
+
+  async function handleCreateTransaction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accountId) {
+      setCreateError("Créez d’abord un compte pour enregistrer une transaction.");
+      return;
+    }
+
+    setCreateError("");
+    setIsCreating(true);
+    try {
+      await createTransaction({
+        accountId: Number(accountId),
+        amount: Number(amount),
+        type: kind,
+        category: category.trim(),
+        description: description.trim(),
+        transactionDate,
+      });
+      setShowCreateForm(false);
+      setDescription("");
+      setCategory("");
+      setAmount("");
+      setRefreshKey((key) => key + 1);
+    } catch (requestError) {
+      setCreateError(requestError instanceof Error ? requestError.message : "La création de la transaction a échoué.");
+    } finally {
+      setIsCreating(false);
+    }
+  }
 
   const transactions = demoState === "empty" ? [] : data?.transactions ?? [];
   const visibleTransactions = filter === "all" ? transactions : transactions.filter((tx) => tx.kind === filter);
@@ -173,7 +212,22 @@ export function TransactionsPage() {
           <h1>Transactions</h1>
           <p className="page-subtitle">{data?.summary.periodLabel ?? "Transactions du compte"}</p>
         </div>
+        <button className="button" type="button" disabled={!data || Object.keys(data.accountNames).length === 0} onClick={() => setShowCreateForm((open) => !open)}>
+          {showCreateForm ? "Annuler" : "Nouvelle transaction"}
+        </button>
       </header>
+      {showCreateForm && data ? (
+        <form className="card form-grid" onSubmit={handleCreateTransaction}>
+          <label className="auth-field">Compte<select required value={accountId} onChange={(event) => setAccountId(event.target.value)}><option value="">Choisir un compte</option>{Object.entries(data.accountNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <label className="auth-field">Type<select value={kind} onChange={(event) => setKind(event.target.value as "INCOME" | "EXPENSE")}><option value="EXPENSE">Dépense</option><option value="INCOME">Revenu</option></select></label>
+          <label className="auth-field">Libellé<input required maxLength={255} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+          <label className="auth-field">Catégorie<input required value={category} onChange={(event) => setCategory(event.target.value)} /></label>
+          <label className="auth-field">Montant ({currency})<input required type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+          <label className="auth-field">Date<input required type="date" value={transactionDate} onChange={(event) => setTransactionDate(event.target.value)} /></label>
+          {createError ? <p className="auth-form-error" role="alert">{createError}</p> : null}
+          <button className="button" type="submit" disabled={isCreating}>{isCreating ? "Enregistrement…" : "Enregistrer"}</button>
+        </form>
+      ) : null}
       {renderContent()}
     </div>
   );

@@ -3,7 +3,6 @@ import { apiRequest } from "../../lib/http-client";
 export type BudgetPeriod = "MONTHLY" | "YEARLY";
 export type Budget = {
   id: number;
-  userId: number;
   name: string;
   amount: number;
   period: BudgetPeriod;
@@ -13,8 +12,8 @@ export type Budget = {
   remaining: number;
 };
 
-export function getBudgets(userId: number) {
-  return apiRequest<Budget[]>(`/api/budgets?userId=${userId}`);
+export function getBudgets() {
+  return apiRequest<Budget[]>(`/api/budgets`);
 }
 
 export function createBudget(payload: Omit<Budget, "id" | "spent" | "remaining">) {

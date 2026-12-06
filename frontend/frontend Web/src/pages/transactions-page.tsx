@@ -57,7 +57,7 @@ export function TransactionsPage() {
     let active = true;
     setIsLoading(true);
     setError("");
-    getTransactions(userId, currency)
+    getTransactions(currency)
       .then((response) => { if (active) setData(response); })
       .catch((requestError: unknown) => {
         if (active) setError(requestError instanceof Error ? requestError.message : "Le chargement des transactions a échoué.");

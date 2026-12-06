@@ -29,7 +29,7 @@ export function InvestmentsPage() {
     if (!userId) return;
     let active = true;
     setLoading(true);
-    getInvestments(userId).then((data) => { if (active) setItems(data); })
+    getInvestments().then((data) => { if (active) setItems(data); })
       .catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : "Chargement impossible."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -39,7 +39,7 @@ export function InvestmentsPage() {
     e.preventDefault();
     if (!userId) return;
     try {
-      await createInvestment({ userId, name: name.trim(), type, investedAmount: Number(invested), currentValue: Number(value) });
+      await createInvestment({ name: name.trim(), type, investedAmount: Number(invested), currentValue: Number(value) });
       setName(""); setInvested(""); setValue(""); setFormOpen(false); setRefresh((v) => v + 1);
     } catch (e) { setError(e instanceof Error ? e.message : "Création impossible."); }
   }

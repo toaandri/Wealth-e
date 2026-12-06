@@ -9,7 +9,7 @@ import { getAuthSession } from "../lib/auth-session";
 export function AnalyticsPage() {
   const session=getAuthSession(); const userId=session?.user.id; const currency=session?.user.currency??"MGA";
   const [data,setData]=useState<Awaited<ReturnType<typeof getAnalytics>>|null>(null); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [refresh,setRefresh]=useState(0);
-  useEffect(()=>{if(!userId)return;let active=true;setLoading(true);getAnalytics(userId).then(d=>{if(active)setData(d)}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Chargement impossible.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[userId,refresh]);
+  useEffect(()=>{if(!userId)return;let active=true;setLoading(true);getAnalytics().then(d=>{if(active)setData(d)}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Chargement impossible.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[userId,refresh]);
   if(loading)return <div className="page"><LoadingSkeleton lines={6}/></div>;
   if(error||!data)return <div className="page"><ErrorState title="Impossible de charger les analyses" message={error} onRetry={()=>setRefresh(v=>v+1)} /></div>;
   if(!data.monthly.length&&!data.expensesByCategory.length)return <div className="page"><header className="page-header"><div><p className="page-breadcrumb">Patrimoine / Analyses</p><h1>Analyses</h1></div></header><EmptyState title="Pas encore de données suffisantes" message="Ajoutez des transactions pour afficher les tendances." /></div>;

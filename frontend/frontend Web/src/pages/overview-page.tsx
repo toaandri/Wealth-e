@@ -19,7 +19,7 @@ export function OverviewPage() {
     let active = true;
     setIsLoading(true);
     setError(false);
-    getDashboard(userId)
+    getDashboard()
       .then((response) => { if (active) setData(response); })
       .catch(() => { if (active) setError(true); })
       .finally(() => { if (active) setIsLoading(false); });

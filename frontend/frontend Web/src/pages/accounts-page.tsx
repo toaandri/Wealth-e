@@ -38,7 +38,6 @@ export function AccountsPage() {
     setIsCreating(true);
     try {
       await createAccount({
-        userId,
         name: newAccountName.trim(),
         type: newAccountType,
         currency: getAuthSession()?.user.currency ?? "MGA",
@@ -61,7 +60,7 @@ export function AccountsPage() {
     let active = true;
     setIsLoading(true);
     setError(false);
-    getAccounts(userId)
+    getAccounts()
       .then((response) => {
         if (active) setAccounts(response.accounts);
       })

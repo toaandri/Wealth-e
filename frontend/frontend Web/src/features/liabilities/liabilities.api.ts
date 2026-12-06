@@ -3,7 +3,6 @@ import { apiRequest } from "../../lib/http-client";
 export type LiabilityType = "LOAN" | "MORTGAGE" | "CREDIT_CARD" | "OTHER";
 export type Liability = {
   id: number;
-  userId: number;
   name: string;
   type: LiabilityType;
   principalAmount: number;
@@ -12,8 +11,8 @@ export type Liability = {
   dueDate: string | null;
 };
 
-export function getLiabilities(userId: number) {
-  return apiRequest<Liability[]>(`/api/liabilities?userId=${userId}`);
+export function getLiabilities() {
+  return apiRequest<Liability[]>(`/api/liabilities`);
 }
 
 export function createLiability(payload: Omit<Liability, "id">) {

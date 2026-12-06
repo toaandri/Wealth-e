@@ -73,7 +73,7 @@ export function useWealthController() {
       setAuthSession(savedSession);
       setPage(4);
       try {
-       const data = await getCoreData(savedSession.user.id, savedSession.token);
+       const data = await getCoreData(savedSession.token);
        if (mounted) setStore(current => connectedStore(current, savedSession, data));
       } catch (requestError) {
        if (mounted) setSyncError(requestError instanceof Error ? requestError.message : 'La synchronisation du compte a échoué.');
@@ -100,7 +100,7 @@ export function useWealthController() {
  const synchronizeSession = async (session: AuthSession) => {
   setSyncError('');
   try {
-   const data = await getCoreData(session.user.id, session.token);
+   const data = await getCoreData(session.token);
    setStore(current => connectedStore(current, session, data));
   } catch (requestError) {
    setSyncError(requestError instanceof Error ? requestError.message : 'La synchronisation du compte a échoué.');
@@ -237,7 +237,7 @@ export function useWealthController() {
  async function saveEntry() {
   const name = requiredName(), n = amount('amount');
   if (page === 7 && authSession) {
-   await createRemoteAccount({ userId: authSession.user.id, token: authSession.token, name, kind: draft.kind || 'Courant', currency: authSession.user.currency, balance: n });
+   await createRemoteAccount({ token: authSession.token, name, kind: draft.kind || 'Courant', currency: authSession.user.currency, balance: n });
    await synchronizeSession(authSession);
    setEditor(false); setDraft({}); notify('Compte créé et synchronisé.'); return;
   }
@@ -245,7 +245,7 @@ export function useWealthController() {
    const now = new Date();
    const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
    const endDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`;
-   await createRemoteBudget({ userId: authSession.user.id, token: authSession.token, name, amount: n, startDate, endDate });
+   await createRemoteBudget({ token: authSession.token, name, amount: n, startDate, endDate });
    await synchronizeSession(authSession);
    setEditor(false); setDraft({}); notify('Budget créé et synchronisé.'); return;
   }
@@ -253,10 +253,10 @@ export function useWealthController() {
    const investmentTypes: Record<string, 'STOCK' | 'BOND' | 'CRYPTO' | 'FUND' | 'REAL_ESTATE' | 'OTHER'> = {
     'Actions': 'STOCK', 'Obligations': 'BOND', 'Crypto-actifs': 'CRYPTO', 'Fonds': 'FUND', 'Immobilier coté': 'REAL_ESTATE', 'Autre': 'OTHER',
    };
-   await createRemoteInvestment({
-    userId: authSession.user.id, token: authSession.token, name, amount: n,
-    type: investmentTypes[draft.investmentType] || 'OTHER',
-   });
+await createRemoteInvestment({
+ token: authSession.token, name, amount: n,
+ type: investmentTypes[draft.investmentType] || 'OTHER',
+});
    await synchronizeSession(authSession);
    setEditor(false); setDraft({}); notify('Investissement créé et synchronisé.'); return;
   }
@@ -264,10 +264,10 @@ export function useWealthController() {
    const assetTypes: Record<string, 'REAL_ESTATE' | 'VEHICLE' | 'PRECIOUS_METAL' | 'BUSINESS' | 'OTHER'> = {
     'Immobilier': 'REAL_ESTATE', 'Véhicule': 'VEHICLE', 'Métaux précieux': 'PRECIOUS_METAL', 'Entreprise': 'BUSINESS', 'Autre': 'OTHER',
    };
-   await createRemoteAsset({
-    userId: authSession.user.id, token: authSession.token, name, value: n,
-    type: assetTypes[draft.assetType] || 'REAL_ESTATE',
-   });
+await createRemoteAsset({
+ token: authSession.token, name, value: n,
+ type: assetTypes[draft.assetType] || 'REAL_ESTATE',
+});
    await synchronizeSession(authSession);
    setEditor(false); setDraft({}); notify('Actif créé et synchronisé.'); return;
   }
@@ -277,10 +277,10 @@ export function useWealthController() {
    const liabilityTypes: Record<string, 'LOAN' | 'MORTGAGE' | 'CREDIT_CARD' | 'OTHER'> = {
     'Prêt': 'LOAN', 'Crédit immobilier': 'MORTGAGE', 'Carte de crédit': 'CREDIT_CARD', 'Autre': 'OTHER',
    };
-   await createRemoteLiability({
-    userId: authSession.user.id, token: authSession.token, name, amount: n, year,
-    type: liabilityTypes[draft.liabilityType] || 'LOAN',
-   });
+await createRemoteLiability({
+ token: authSession.token, name, amount: n, year,
+ type: liabilityTypes[draft.liabilityType] || 'LOAN',
+});
    await synchronizeSession(authSession);
    setEditor(false); setDraft({}); notify('Dette créée et synchronisée.'); return;
   }

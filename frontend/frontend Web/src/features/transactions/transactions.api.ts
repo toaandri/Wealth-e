@@ -31,11 +31,10 @@ function currentMonthRange() {
 	return { start, end, periodLabel };
 }
 
-export async function getTransactions(userId: number, currency: string): Promise<TransactionsResponse> {
-	const query = `userId=${encodeURIComponent(userId)}`;
+export async function getTransactions(currency: string, userId?: number): Promise<TransactionsResponse> {
 	const [backendTransactions, accounts] = await Promise.all([
-		apiRequest<BackendTransaction[]>(`/api/transactions?${query}`),
-		apiRequest<BackendAccount[]>(`/api/accounts?${query}`),
+		apiRequest<BackendTransaction[]>(`/api/transactions`),
+		apiRequest<BackendAccount[]>(`/api/accounts`),
 	]);
 	const transactions: Transaction[] = backendTransactions.map((transaction) => {
 		const transfer = isTransfer(transaction.category);

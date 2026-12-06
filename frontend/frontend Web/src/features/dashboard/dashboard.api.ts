@@ -1,7 +1,6 @@
 import { apiRequest } from "../../lib/http-client";
 
 export type DashboardResponse = {
-	userId: number;
 	totalBalance: number;
 	totalIncome: number;
 	totalExpenses: number;
@@ -17,6 +16,6 @@ export type DashboardResponse = {
 	liabilityCount: number;
 };
 
-export function getDashboard(userId: number): Promise<DashboardResponse> {
-	return apiRequest<DashboardResponse>(`/api/dashboard?userId=${encodeURIComponent(userId)}`);
+export function getDashboard(): Promise<DashboardResponse> {
+	return apiRequest<DashboardResponse>(`/api/dashboard`);
 }

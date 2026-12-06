@@ -33,3 +33,23 @@ Thumbs.db
 .idea/
 *.iml
 Cahier_des_Charges_Wealth-e (1).pdf
+
+# Maven wrapper and cache
+.mvn/
+/.mvn/wrapper/maven-wrapper.jar
+
+# Docker and runtime
+.dockerinit
+.pids/
+
+# AI provider caches and models
+.ai-cache/
+*.pt
+*.joblib
+*.pickle
+
+# Flyway schema history (managed by Flyway, not source-controlled)
+flyway_schema_history
+
+# Expo packs and bundles
+.packs/

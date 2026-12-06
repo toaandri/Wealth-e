@@ -1,10 +1,10 @@
 import { apiRequest } from "../../lib/http-client";
 
 export type AssetType = "REAL_ESTATE" | "VEHICLE" | "PRECIOUS_METAL" | "BUSINESS" | "OTHER";
-export type Asset = { id: number; userId: number; name: string; type: AssetType; value: number };
+export type Asset = { id: number; name: string; type: AssetType; value: number };
 
-export function getAssets(userId: number) {
-  return apiRequest<Asset[]>(`/api/assets?userId=${userId}`);
+export function getAssets() {
+  return apiRequest<Asset[]>(`/api/assets`);
 }
 
 export function createAsset(payload: Omit<Asset, "id">) {

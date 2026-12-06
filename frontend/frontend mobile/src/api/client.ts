@@ -125,14 +125,13 @@ export async function getCoreData(userId: number, token: string): Promise<{
 	loans: { id: string; name: string; balance: number; year: number }[];
 	budgets: { id: string; name: string; limit: number }[];
 }> {
-	const query = `userId=${encodeURIComponent(userId)}`;
 	const [accounts, transactions, positions, properties, loans, budgets] = await Promise.all([
-		apiRequest<BackendAccount[]>(`/api/accounts?${query}`, token),
-		apiRequest<BackendTransaction[]>(`/api/transactions?${query}`, token),
-		apiRequest<BackendInvestment[]>(`/api/investments?${query}`, token),
-		apiRequest<BackendAsset[]>(`/api/assets?${query}`, token),
-		apiRequest<BackendLiability[]>(`/api/liabilities?${query}`, token),
-		apiRequest<BackendBudget[]>(`/api/budgets?${query}`, token),
+		apiRequest<BackendAccount[]>(`/api/accounts`, token),
+		apiRequest<BackendTransaction[]>(`/api/transactions`, token),
+		apiRequest<BackendInvestment[]>(`/api/investments`, token),
+		apiRequest<BackendAsset[]>(`/api/assets`, token),
+		apiRequest<BackendLiability[]>(`/api/liabilities`, token),
+		apiRequest<BackendBudget[]>(`/api/budgets`, token),
 	]);
 
 	return {
@@ -185,7 +184,6 @@ const ACCOUNT_TYPE: Record<string, BackendAccount["type"]> = {
 };
 
 export function createRemoteAccount(input: {
-	userId: number;
 	token: string;
 	name: string;
 	kind: string;
@@ -195,7 +193,6 @@ export function createRemoteAccount(input: {
 	return apiRequest<BackendAccount>("/api/accounts", input.token, {
 		method: "POST",
 		body: JSON.stringify({
-			userId: input.userId,
 			name: input.name,
 			type: ACCOUNT_TYPE[input.kind] ?? "OTHER",
 			currency: input.currency,
@@ -213,73 +210,71 @@ export function createRemoteTransaction(input: {
 	description: string;
 	transactionDate: string;
 }): Promise<BackendTransaction> {
-	const { token, ...body } = input;
 	return apiRequest<BackendTransaction>("/api/transactions", token, {
 		method: "POST",
-		body: JSON.stringify(body),
+		body: JSON.stringify({
+			accountId: input.accountId,
+			amount: input.amount,
+			type: input.type,
+			category: input.category,
+			description: input.description,
+			transactionDate: input.transactionDate,
+		}),
 	});
 }
 
 export function createRemoteBudget(input: {
-	userId: number;
 	token: string;
 	name: string;
 	amount: number;
 	startDate: string;
 	endDate: string;
 }): Promise<BackendBudget> {
-	const { token, ...body } = input;
-	return apiRequest<BackendBudget>("/api/budgets", token, {
+	return apiRequest<BackendBudget>("/api/budgets", input.token, {
 		method: "POST",
-		body: JSON.stringify({ ...body, period: "MONTHLY" }),
+		body: JSON.stringify({ ...input, period: "MONTHLY" }),
 	});
 }
 
 export function createRemoteInvestment(input: {
-	userId: number;
 	token: string;
 	name: string;
 	amount: number;
 	type: BackendInvestment["type"];
 }): Promise<BackendInvestment> {
-	const { token, amount, ...body } = input;
-	return apiRequest<BackendInvestment>("/api/investments", token, {
+	return apiRequest<BackendInvestment>("/api/investments", input.token, {
 		method: "POST",
-		body: JSON.stringify({ ...body, investedAmount: amount, currentValue: amount }),
+		body: JSON.stringify({ ...input, investedAmount: amount, currentValue: amount }),
 	});
 }
 
 export function createRemoteAsset(input: {
-	userId: number;
 	token: string;
 	name: string;
 	value: number;
 	type: BackendAsset["type"];
 }): Promise<BackendAsset> {
-	const { token, ...body } = input;
-	return apiRequest<BackendAsset>("/api/assets", token, {
+	return apiRequest<BackendAsset>("/api/assets", input.token, {
 		method: "POST",
-		body: JSON.stringify(body),
+		body: JSON.stringify(input),
 	});
 }
 
 export function createRemoteLiability(input: {
-	userId: number;
 	token: string;
 	name: string;
 	amount: number;
 	type: BackendLiability["type"];
 	year?: number;
 }): Promise<BackendLiability> {
-	const { token, amount, year, ...body } = input;
-	return apiRequest<BackendLiability>("/api/liabilities", token, {
+	return apiRequest<BackendLiability>("/api/liabilities", input.token, {
 		method: "POST",
 		body: JSON.stringify({
-			...body,
-			principalAmount: amount,
-			remainingBalance: amount,
+			...input,
+			principalAmount: input.amount,
+			remainingBalance: input.amount,
 			interestRate: 0,
-			dueDate: year ? `${year}-12-31` : null,
+			dueDate: input.year ? `${input.year}-12-31` : null,
 		}),
 	});
 }

@@ -20,7 +20,7 @@ export function AccountDetailsPage() {
 		let active = true;
 		setIsLoading(true);
 		setError(false);
-		getAccounts(userId)
+		getAccounts()
 			.then(({ accounts }) => {
 				const currentUserAccount = accounts.find((item) => item.id === id);
 				if (!currentUserAccount) throw new Error("Compte introuvable dans votre espace.");

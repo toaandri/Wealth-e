@@ -2,7 +2,6 @@ import { apiRequest } from "../../lib/http-client";
 import type { Account, AccountType, AccountsResponse } from "./accounts.types";
 
 export type CreateAccountInput = {
-	userId: number;
 	name: string;
 	type: AccountType;
 	currency: string;
@@ -15,7 +14,6 @@ type BackendAccount = {
 	type: "CASH" | "BANK" | "MOBILE_MONEY" | "SAVINGS" | "INVESTMENT" | "OTHER";
 	balance: number | null;
 	currency: string;
-	userId: number;
 };
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
@@ -52,17 +50,16 @@ function mapAccount(account: BackendAccount): Account {
 		type: ACCOUNT_TYPE_MAP[account.type],
 		balance: account.balance,
 		currency: account.currency,
-		userId: account.userId,
 	};
 }
 
-export async function getAccounts(userId: number): Promise<AccountsResponse> {
-	const response = await apiRequest<BackendAccount[]>(`/api/accounts?userId=${encodeURIComponent(userId)}`);
+export async function getAccounts(): Promise<AccountsResponse> {
+	const response = await apiRequest<BackendAccount[]>(`/api/accounts`);
 	return { accounts: response.map(mapAccount) };
 }
 
-export async function getAccountById(id: string): Promise<Account> {
-	const response = await apiRequest<BackendAccount>(`/api/accounts/${encodeURIComponent(id)}`);
+export async function getAccountById(id: string, token?: string): Promise<Account> {
+	const response = await apiRequest<BackendAccount>(`/api/accounts/${encodeURIComponent(id)}`, token);
 	return mapAccount(response);
 }
 

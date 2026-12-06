@@ -8,6 +8,6 @@ export type Analytics = {
   monthly: Array<{ month: string; income: number; expenses: number; net: number }>;
 };
 
-export function getAnalytics(userId: number) {
-  return apiRequest<Analytics>(`/api/analytics?userId=${userId}`);
+export function getAnalytics() {
+  return apiRequest<Analytics>(`/api/analytics`);
 }

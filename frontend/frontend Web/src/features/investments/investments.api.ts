@@ -3,7 +3,6 @@ import { apiRequest } from "../../lib/http-client";
 export type InvestmentType = "STOCK" | "BOND" | "CRYPTO" | "FUND" | "REAL_ESTATE" | "OTHER";
 export type Investment = {
   id: number;
-  userId: number;
   name: string;
   type: InvestmentType;
   investedAmount: number;
@@ -12,11 +11,11 @@ export type Investment = {
   gainLossPercent: number;
 };
 
-export function getInvestments(userId: number) {
-  return apiRequest<Investment[]>(`/api/investments?userId=${userId}`);
+export function getInvestments() {
+  return apiRequest<Investment[]>(`/api/investments`);
 }
 
-export function createInvestment(payload: Omit<Investment, "id" | "gainLoss" | "gainLossPercent">) {
+export function createInvestment(payload: Omit<Investment, "id">) {
   return apiRequest<Investment>("/api/investments", { method: "POST", body: JSON.stringify(payload) });
 }
 

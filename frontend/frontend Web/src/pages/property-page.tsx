@@ -16,10 +16,10 @@ export function PropertyPage() {
   useEffect(() => {
     if (!userId) return;
     let active = true; setLoading(true);
-    getAssets(userId).then((data) => { if (active) setItems(data); }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : "Chargement impossible."); }).finally(() => { if (active) setLoading(false); });
+    getAssets().then((data) => { if (active) setItems(data); }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : "Chargement impossible."); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [userId, refresh]);
-  async function submit(e: FormEvent) { e.preventDefault(); if (!userId) return; try { await createAsset({ userId, name: name.trim(), type, value: Number(value) }); setOpen(false); setName(""); setValue(""); setRefresh((v) => v + 1); } catch (e) { setError(e instanceof Error ? e.message : "Création impossible."); } }
+  async function submit(e: FormEvent) { e.preventDefault(); if (!userId) return; try { await createAsset({ name: name.trim(), type, value: Number(value) }); setOpen(false); setName(""); setValue(""); setRefresh((v) => v + 1); } catch (e) { setError(e instanceof Error ? e.message : "Création impossible."); } }
   const total = items.reduce((sum, item) => sum + item.value, 0);
   return <div className="page"><header className="page-header"><div><p className="page-breadcrumb">Patrimoine / Immobilier</p><h1>Biens immobiliers et actifs</h1><p className="page-subtitle">Regroupez les actifs matériels hors comptes bancaires.</p></div><button className="button" type="button" onClick={() => setOpen((v) => !v)}>{open ? "Annuler" : "Ajouter un actif"}</button></header>
     {open ? <form className="card form-grid" onSubmit={submit}><label className="auth-field">Nom<input required value={name} onChange={(e) => setName(e.target.value)} /></label><label className="auth-field">Type<select value={type} onChange={(e) => setType(e.target.value as AssetType)}>{Object.entries(LABELS).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label><label className="auth-field">Valeur estimée<input required type="number" min="0" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} /></label><button className="button" type="submit">Enregistrer</button></form> : null}

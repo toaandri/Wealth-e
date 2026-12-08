@@ -5,10 +5,36 @@ import { saveAuthSession } from "../lib/auth-session";
 
 type LoginLocationState = { from?: string };
 
+const INTERNAL_DESTINATIONS = [
+	"/dashboard",
+	"/accounts",
+	"/transactions",
+	"/budget",
+	"/investments",
+	"/property",
+	"/liabilities",
+	"/analytics",
+	"/reports",
+	"/scenarios",
+	"/connections",
+	"/settings",
+	"/more",
+];
+
+function getSafeDestination(destination: string | undefined) {
+	if (!destination || destination.includes("\\") || !destination.startsWith("/")) {
+		return "/dashboard";
+	}
+	if (destination.startsWith("/accounts/")) {
+		return /^\/accounts\/[^/?#]+$/.test(destination) ? destination : "/dashboard";
+	}
+	return INTERNAL_DESTINATIONS.includes(destination) ? destination : "/dashboard";
+}
+
 export function LoginPage() {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const destination = (location.state as LoginLocationState | null)?.from ?? "/dashboard";
+	const destination = getSafeDestination((location.state as LoginLocationState | null)?.from);
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");

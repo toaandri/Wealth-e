@@ -3,7 +3,6 @@ package com.wealthe.config;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
@@ -11,15 +10,12 @@ import java.util.Optional;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class AuthTokenService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(AuthTokenService.class);
     private static final long TOKEN_LIFETIME_SECONDS = 12 * 60 * 60;
     private static final String HMAC_ALGORITHM = "HmacSHA256";
 
@@ -27,15 +23,12 @@ public class AuthTokenService {
 
     public AuthTokenService(@Value("${app.auth.token-secret:}") String configuredSecret) {
         if (configuredSecret == null || configuredSecret.isBlank()) {
-            this.secret = new byte[32];
-            new SecureRandom().nextBytes(this.secret);
-            LOGGER.warn("No app.auth.token-secret configured; auth tokens will be invalidated at restart.");
-        } else {
-            if (configuredSecret.length() < 32) {
-                throw new IllegalArgumentException("app.auth.token-secret must contain at least 32 characters");
-            }
-            this.secret = configuredSecret.getBytes(StandardCharsets.UTF_8);
+            throw new IllegalStateException("app.auth.token-secret must be configured");
         }
+        if (configuredSecret.length() < 32) {
+            throw new IllegalStateException("app.auth.token-secret must contain at least 32 characters");
+        }
+        this.secret = configuredSecret.getBytes(StandardCharsets.UTF_8);
     }
 
     public String issue(Long userId) {

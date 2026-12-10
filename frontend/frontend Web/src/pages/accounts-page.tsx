@@ -21,6 +21,7 @@ const TYPE_LABELS: Record<AccountType, string> = {
 export function AccountsPage() {
   const userId = getAuthSession()?.user.id;
   const [accounts, setAccounts] = useState<Awaited<ReturnType<typeof getAccounts>>["accounts"]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -101,6 +102,16 @@ export function AccountsPage() {
       );
     }
 
+    const normalizedQuery = searchQuery.trim().toLocaleLowerCase("fr-FR");
+    const visibleAccounts = normalizedQuery
+      ? accounts.filter((account) => [
+          account.name,
+          TYPE_LABELS[account.type],
+          account.currency,
+          String(account.id),
+        ].some((value) => value.toLocaleLowerCase("fr-FR").includes(normalizedQuery)))
+      : accounts;
+
     return (
       <>
         <section className="card summary-card" aria-label="Nombre de comptes">
@@ -111,9 +122,27 @@ export function AccountsPage() {
 
         <section aria-labelledby="accounts-list-title">
           <h2 id="accounts-list-title" className="section-title">Mes comptes</h2>
-
+          <div className="list-toolbar">
+            <label className="search-field">
+              <span className="visually-hidden">Rechercher un compte</span>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Rechercher un compte..."
+              />
+            </label>
+            {searchQuery ? (
+              <button className="text-button list-toolbar__clear" type="button" onClick={() => setSearchQuery("")}>
+                Effacer
+              </button>
+            ) : null}
+          </div>
+          {visibleAccounts.length === 0 ? (
+            <EmptyState title="Aucun compte trouvé" message="Modifiez votre recherche ou effacez-la pour afficher tous les comptes." />
+          ) : null}
           <ul className="item-list">
-            {accounts.map((account) => (
+            {visibleAccounts.map((account) => (
               <li key={account.id} className="card item-card">
                 <div className="item-card__main">
                   <Link className="item-card__title account-title-link" to={`/accounts/${account.id}`}>{account.name}</Link>

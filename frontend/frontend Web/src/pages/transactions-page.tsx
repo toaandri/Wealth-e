@@ -27,6 +27,7 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", ti
 
 export function TransactionsPage() {
   const [filter, setFilter] = useState<Filter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
   const [refreshKey, setRefreshKey] = useState(0);
   const [data, setData] = useState<Awaited<ReturnType<typeof getTransactions>> | null>(null);
@@ -96,8 +97,9 @@ export function TransactionsPage() {
     }
   }
 
-  const transactions = demoState === "empty" ? [] : data?.transactions ?? [];
-  const visibleTransactions = filter === "all" ? transactions : transactions.filter((tx) => tx.kind === filter);
+  const transactions = demoState === "empty"
+    ? []
+    : [...(data?.transactions ?? [])].sort((left, right) => right.date.localeCompare(left.date));
   const accountLabel = (transaction: Transaction) => {
     const source = data?.accountNames[transaction.accountId] ?? "Compte inconnu";
     if (transaction.kind === "transfer" && transaction.toAccountId) {
@@ -106,10 +108,24 @@ export function TransactionsPage() {
     }
     return source;
   };
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase("fr-FR");
+  const visibleTransactions = transactions
+    .filter((tx) => filter === "all" || tx.kind === filter)
+    .filter((tx) => {
+      if (!normalizedQuery) return true;
+      return [
+        tx.description,
+        tx.category,
+        accountLabel(tx),
+      ].some((value) => value?.toLocaleLowerCase("fr-FR").includes(normalizedQuery));
+    });
 
   function renderList() {
     if (visibleTransactions.length === 0) {
-      return <EmptyState title="Aucune opération de ce type sur la période" />;
+      return <EmptyState
+        title={searchQuery.trim() ? "Aucune opération trouvée" : "Aucune opération de ce type sur la période"}
+        message={searchQuery.trim() ? "Modifiez votre recherche ou effacez-la pour afficher toutes les opérations." : undefined}
+      />;
     }
 
     return (
@@ -185,6 +201,22 @@ export function TransactionsPage() {
         <p className="page-note">Les transferts internes et les opérations en attente ne sont pas comptés dans les totaux.</p>
         <section aria-labelledby="tx-list-title">
           <h2 id="tx-list-title" className="section-title">Opérations</h2>
+          <div className="list-toolbar">
+            <label className="search-field">
+              <span className="visually-hidden">Rechercher une transaction</span>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Rechercher une opération..."
+              />
+            </label>
+            {searchQuery ? (
+              <button className="text-button list-toolbar__clear" type="button" onClick={() => setSearchQuery("")}>
+                Effacer
+              </button>
+            ) : null}
+          </div>
           <div className="filter-group" role="group" aria-label="Filtrer par type d'opération">
             {FILTERS.map((item) => (
               <button

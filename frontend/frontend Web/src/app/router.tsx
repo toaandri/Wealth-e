@@ -45,7 +45,7 @@ export const router = createBrowserRouter([
     children: [
       ...ROUTES,
       { path: "more", element: <MorePage /> },
-      { path: "*", element: <ComingSoonPage title="Page introuvable (404)" /> },
+      { path: "*", element: <ComingSoonPage title="Page introuvable (404)" message="Cette adresse ne correspond à aucune page Wealth-e." /> },
     ],
   },
 ]);

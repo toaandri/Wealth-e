@@ -53,3 +53,5 @@ flyway_schema_history
 
 # Expo packs and bundles
 .packs/
+
+runtime-validation-report.md

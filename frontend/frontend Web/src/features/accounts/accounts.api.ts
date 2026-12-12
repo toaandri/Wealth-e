@@ -1,4 +1,5 @@
 import { apiRequest } from "../../lib/http-client";
+import { getAuthSession } from "../../lib/auth-session";
 import type { Account, AccountType, AccountsResponse } from "./accounts.types";
 
 export type CreateAccountInput = {
@@ -14,6 +15,7 @@ type BackendAccount = {
 	type: "CASH" | "BANK" | "MOBILE_MONEY" | "SAVINGS" | "INVESTMENT" | "OTHER";
 	balance: number | null;
 	currency: string;
+	userId?: number;
 };
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
@@ -50,6 +52,7 @@ function mapAccount(account: BackendAccount): Account {
 		type: ACCOUNT_TYPE_MAP[account.type],
 		balance: account.balance,
 		currency: account.currency,
+		userId: account.userId,
 	};
 }
 
@@ -58,15 +61,18 @@ export async function getAccounts(): Promise<AccountsResponse> {
 	return { accounts: response.map(mapAccount) };
 }
 
-export async function getAccountById(id: string, token?: string): Promise<Account> {
-	const response = await apiRequest<BackendAccount>(`/api/accounts/${encodeURIComponent(id)}`, token);
+export async function getAccountById(id: string): Promise<Account> {
+	const response = await apiRequest<BackendAccount>(`/api/accounts/${encodeURIComponent(id)}`);
 	return mapAccount(response);
 }
 
 export async function createAccount(input: CreateAccountInput): Promise<Account> {
+	const userId = getAuthSession()?.user.id;
+	if (!userId) throw new Error("Votre session a expiré.");
 	const response = await apiRequest<BackendAccount>("/api/accounts", {
 		method: "POST",
 		body: JSON.stringify({
+			userId,
 			...input,
 			type: BACKEND_ACCOUNT_TYPE_MAP[input.type],
 		}),

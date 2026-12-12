@@ -1,12 +1,10 @@
+import { formatCurrencyAmount } from "../lib/currency-format";
+
 type MoneyValueProps = {
   amount: number | null;
   currency?: string;
   className?: string;
 };
-
-const formatter = new Intl.NumberFormat("fr-FR", {
-  maximumFractionDigits: 0
-});
 
 export function MoneyValue({
   amount,
@@ -21,11 +19,9 @@ export function MoneyValue({
     );
   }
 
-  const suffix = currency === "MGA" ? "Ar" : currency;
-
   return (
     <span className={className}>
-      {formatter.format(amount)} {suffix}
+      {formatCurrencyAmount(amount, currency)}
     </span>
   );
 }

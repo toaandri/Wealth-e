@@ -48,11 +48,11 @@ class WealthEApplicationTests {
     }
 
     @Test
-    void authenticatedUserCannotClaimAnotherUserId() throws Exception {
+    void untrustedUserIdQueryIsIgnoredForAuthenticatedScope() throws Exception {
         mockMvc.perform(get("/api/accounts")
                         .param("userId", "2")
                         .header("Authorization", "Bearer " + tokenService.issue(1L)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @Test

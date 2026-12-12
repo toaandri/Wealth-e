@@ -20,9 +20,8 @@ public class DashboardRestController {
     }
 
     @GetMapping
-    public DashboardResponse dashboard(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public DashboardResponse dashboard(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return dashboardService.getDashboard(authenticatedUserId);
     }
 }

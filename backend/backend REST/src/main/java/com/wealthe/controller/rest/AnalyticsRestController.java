@@ -24,13 +24,11 @@ public class AnalyticsRestController {
 
     @GetMapping
     public AnalyticsResponse get(
-            @RequestParam Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal UserDetails principal
     ) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.get(authenticatedUserId, from, to);
     }
 }

@@ -1,5 +1,18 @@
 import { StyleSheet } from 'react-native';
-export const C = { ink: '#1b2d46', muted: '#71839d', teal: '#008579', pale: '#e4f3f0', bg: '#f4f7fa', line: '#e2e9f0', white: '#fff', red: '#bb4857' };
+export const C = {
+ ink: '#172B4D',
+ muted: '#64748B',
+ teal: '#0D9488',
+ tealDark: '#0F766E',
+ pale: '#CCFBF1',
+ bg: '#F5F7FA',
+ line: '#E2E8F0',
+ surface: '#FFFFFF',
+ white: '#FFFFFF',
+ red: '#DC2626',
+ success: '#16A34A',
+ warning: '#F59E0B',
+};
 
 export const styles = StyleSheet.create({
  safe: { flex: 1, backgroundColor: C.bg }, shell: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: C.bg },

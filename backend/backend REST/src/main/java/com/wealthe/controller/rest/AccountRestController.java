@@ -32,9 +32,8 @@ public class AccountRestController {
     }
 
     @GetMapping
-    public List<AccountResponse> all(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public List<AccountResponse> all(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return accountService.findAllByUser(authenticatedUserId);
     }
 

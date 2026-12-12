@@ -31,9 +31,8 @@ public class BudgetRestController {
     }
 
     @GetMapping
-    public List<BudgetResponse> all(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public List<BudgetResponse> all(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.findAll(authenticatedUserId);
     }
 

@@ -33,11 +33,9 @@ public class TransactionRestController {
 
     @GetMapping
     public List<TransactionResponse> byUser(
-            @RequestParam Long userId,
             @AuthenticationPrincipal UserDetails principal
     ) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.findByUser(authenticatedUserId);
     }
 

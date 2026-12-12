@@ -8,7 +8,7 @@ export function ReportsPage() {
     const session=getAuthSession(); if(!session)return;
     setWorking(true); setStatus("");
     try{
-      const data=await getAnalytics(session.user.id);
+      const data=await getAnalytics();
       const rows=[["Indicateur","Montant","Devise"],["Revenus",String(data.totalIncome),session.user.currency],["Dépenses",String(data.totalExpenses),session.user.currency],["Flux net",String(data.netCashFlow),session.user.currency],[],["Catégorie","Montant","Devise"],...data.expensesByCategory.map(v=>[v.category||"Non catégorisé",String(v.amount),session.user.currency])];
       const csv=rows.map(row=>row.map(cell=>`"${String(cell??"").replace(/"/g,'""')}"`).join(",")).join("\n");
       const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"})); const anchor=document.createElement("a"); anchor.href=url; anchor.download=`wealth-e-rapport-${new Date().toISOString().slice(0,10)}.csv`; anchor.click(); URL.revokeObjectURL(url); setStatus("Rapport CSV téléchargé.");

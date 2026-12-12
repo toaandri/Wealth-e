@@ -6,6 +6,7 @@ export type Account = {
   type: AccountType;
   balance: number | null;
   currency: string;
+  userId?: number;
 };
 
 export type AccountsResponse = {

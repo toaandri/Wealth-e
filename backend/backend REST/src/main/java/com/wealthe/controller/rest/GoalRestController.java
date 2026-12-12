@@ -31,9 +31,8 @@ public class GoalRestController {
     }
 
     @GetMapping
-    public List<GoalResponse> all(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public List<GoalResponse> all(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.all(authenticatedUserId);
     }
 

@@ -1,4 +1,5 @@
 import { apiRequest } from "../../lib/http-client";
+import { getAuthSession } from "../../lib/auth-session";
 
 export type LiabilityType = "LOAN" | "MORTGAGE" | "CREDIT_CARD" | "OTHER";
 export type Liability = {
@@ -16,7 +17,9 @@ export function getLiabilities() {
 }
 
 export function createLiability(payload: Omit<Liability, "id">) {
-  return apiRequest<Liability>("/api/liabilities", { method: "POST", body: JSON.stringify(payload) });
+  const userId = getAuthSession()?.user.id;
+  if (!userId) throw new Error("Votre session a expiré.");
+  return apiRequest<Liability>("/api/liabilities", { method: "POST", body: JSON.stringify({ userId, ...payload }) });
 }
 
 export function deleteLiability(id: number) {

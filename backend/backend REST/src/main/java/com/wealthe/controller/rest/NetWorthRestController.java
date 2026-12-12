@@ -20,9 +20,8 @@ public class NetWorthRestController {
     }
 
     @GetMapping
-    public NetWorthResponse get(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public NetWorthResponse get(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.get(authenticatedUserId);
     }
 }

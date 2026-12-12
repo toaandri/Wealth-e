@@ -1,4 +1,5 @@
 import { apiRequest } from "../../lib/http-client";
+import { getAuthSession } from "../../lib/auth-session";
 
 export type InvestmentType = "STOCK" | "BOND" | "CRYPTO" | "FUND" | "REAL_ESTATE" | "OTHER";
 export type Investment = {
@@ -15,8 +16,10 @@ export function getInvestments() {
   return apiRequest<Investment[]>(`/api/investments`);
 }
 
-export function createInvestment(payload: Omit<Investment, "id">) {
-  return apiRequest<Investment>("/api/investments", { method: "POST", body: JSON.stringify(payload) });
+export function createInvestment(payload: Pick<Investment, "name" | "type" | "investedAmount" | "currentValue">) {
+  const userId = getAuthSession()?.user.id;
+  if (!userId) throw new Error("Votre session a expiré.");
+  return apiRequest<Investment>("/api/investments", { method: "POST", body: JSON.stringify({ userId, ...payload }) });
 }
 
 export function deleteInvestment(id: number) {

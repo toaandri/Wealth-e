@@ -31,9 +31,8 @@ public class AssetRestController {
     }
 
     @GetMapping
-    public List<AssetResponse> all(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public List<AssetResponse> all(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.all(authenticatedUserId);
     }
 

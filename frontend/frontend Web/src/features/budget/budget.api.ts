@@ -1,4 +1,5 @@
 import { apiRequest } from "../../lib/http-client";
+import { getAuthSession } from "../../lib/auth-session";
 
 export type BudgetPeriod = "MONTHLY" | "YEARLY";
 export type Budget = {
@@ -17,7 +18,9 @@ export function getBudgets() {
 }
 
 export function createBudget(payload: Omit<Budget, "id" | "spent" | "remaining">) {
-  return apiRequest<Budget>("/api/budgets", { method: "POST", body: JSON.stringify(payload) });
+  const userId = getAuthSession()?.user.id;
+  if (!userId) throw new Error("Votre session a expiré.");
+  return apiRequest<Budget>("/api/budgets", { method: "POST", body: JSON.stringify({ userId, ...payload }) });
 }
 
 export function deleteBudget(id: number) {

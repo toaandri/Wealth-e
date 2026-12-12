@@ -31,9 +31,8 @@ public class LiabilityRestController {
     }
 
     @GetMapping
-    public List<LiabilityResponse> all(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public List<LiabilityResponse> all(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.all(authenticatedUserId);
     }
 

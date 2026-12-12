@@ -117,7 +117,7 @@ const ACCOUNT_KIND: Record<BackendAccount["type"], string> = {
 	OTHER: "Autre",
 };
 
-export async function getCoreData(userId: number, token: string): Promise<{
+export async function getCoreData(token: string): Promise<{
 	accounts: Account[];
 	transactions: Transaction[];
 	positions: { id: string; name: string; value: number; performance: number }[];
@@ -185,6 +185,7 @@ const ACCOUNT_TYPE: Record<string, BackendAccount["type"]> = {
 
 export function createRemoteAccount(input: {
 	token: string;
+	userId: number;
 	name: string;
 	kind: string;
 	currency: string;
@@ -193,6 +194,7 @@ export function createRemoteAccount(input: {
 	return apiRequest<BackendAccount>("/api/accounts", input.token, {
 		method: "POST",
 		body: JSON.stringify({
+			userId: input.userId,
 			name: input.name,
 			type: ACCOUNT_TYPE[input.kind] ?? "OTHER",
 			currency: input.currency,
@@ -210,7 +212,7 @@ export function createRemoteTransaction(input: {
 	description: string;
 	transactionDate: string;
 }): Promise<BackendTransaction> {
-	return apiRequest<BackendTransaction>("/api/transactions", token, {
+	return apiRequest<BackendTransaction>("/api/transactions", input.token, {
 		method: "POST",
 		body: JSON.stringify({
 			accountId: input.accountId,
@@ -225,6 +227,7 @@ export function createRemoteTransaction(input: {
 
 export function createRemoteBudget(input: {
 	token: string;
+	userId: number;
 	name: string;
 	amount: number;
 	startDate: string;
@@ -232,36 +235,39 @@ export function createRemoteBudget(input: {
 }): Promise<BackendBudget> {
 	return apiRequest<BackendBudget>("/api/budgets", input.token, {
 		method: "POST",
-		body: JSON.stringify({ ...input, period: "MONTHLY" }),
+		body: JSON.stringify({ userId: input.userId, name: input.name, amount: input.amount, period: "MONTHLY", startDate: input.startDate, endDate: input.endDate }),
 	});
 }
 
 export function createRemoteInvestment(input: {
 	token: string;
+	userId: number;
 	name: string;
 	amount: number;
 	type: BackendInvestment["type"];
 }): Promise<BackendInvestment> {
 	return apiRequest<BackendInvestment>("/api/investments", input.token, {
 		method: "POST",
-		body: JSON.stringify({ ...input, investedAmount: amount, currentValue: amount }),
+		body: JSON.stringify({ userId: input.userId, name: input.name, type: input.type, investedAmount: input.amount, currentValue: input.amount }),
 	});
 }
 
 export function createRemoteAsset(input: {
 	token: string;
+	userId: number;
 	name: string;
 	value: number;
 	type: BackendAsset["type"];
 }): Promise<BackendAsset> {
 	return apiRequest<BackendAsset>("/api/assets", input.token, {
 		method: "POST",
-		body: JSON.stringify(input),
+		body: JSON.stringify({ userId: input.userId, name: input.name, value: input.value, type: input.type }),
 	});
 }
 
 export function createRemoteLiability(input: {
 	token: string;
+	userId: number;
 	name: string;
 	amount: number;
 	type: BackendLiability["type"];
@@ -270,7 +276,9 @@ export function createRemoteLiability(input: {
 	return apiRequest<BackendLiability>("/api/liabilities", input.token, {
 		method: "POST",
 		body: JSON.stringify({
-			...input,
+			userId: input.userId,
+			name: input.name,
+			type: input.type,
 			principalAmount: input.amount,
 			remainingBalance: input.amount,
 			interestRate: 0,

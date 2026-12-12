@@ -31,9 +31,8 @@ public class InvestmentRestController {
     }
 
     @GetMapping
-    public List<InvestmentResponse> all(@RequestParam Long userId, @AuthenticationPrincipal UserDetails principal) {
+    public List<InvestmentResponse> all(@AuthenticationPrincipal UserDetails principal) {
         Long authenticatedUserId = AuthenticatedUser.id(principal);
-        AuthenticatedUser.requireClaim(userId, authenticatedUserId);
         return service.all(authenticatedUserId);
     }
 
